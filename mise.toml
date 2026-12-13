@@ -14,17 +14,13 @@ run = [
 description = "Проверка и тесты PHP"
 run = [
     { task = "mago" },
-    { task = "rector:dry" },
-    { task = "phpunit" },
+    "docker compose exec backend vendor/bin/rector process --dry-run",
+    "docker compose exec backend php bin/phpunit",
 ]
 
 [tasks.check]
 description = "Запуск всех проверок"
 depends = ["check-node", "check-php"]
-
-[tasks."rector:dry"]
-description = "Пробный запуск Rector в контейнере проекта"
-run = "docker compose exec backend vendor/bin/rector process --dry-run"
 
 [tasks."rector:fix"]
 description = "Применение правил Rector в контейнере проекта"
@@ -37,10 +33,6 @@ run = [
     "mago lint",
     "mago analyze"
 ]
-
-[tasks."phpunit"]
-description = "Запуск тестов для бэкенда"
-run = "docker compose exec backend php bin/phpunit"
 
 [tasks."smoke:backend"]
 description = "Смоук-тест запущенного приложения (контейнеры должны быть подняты)"

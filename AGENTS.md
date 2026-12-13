@@ -7,7 +7,7 @@
 ## Структура
 
 - `backend/`: Symfony 8.2, PHP 8.5, пакетов для работы с БД пока нет (Doctrine не установлен). `DATABASE_URL` задан только в `docker-compose.yaml`.
-- `frontend/`: React 18, Mantine 7, Vite 5, ESLint 10 (flat-конфиг `eslint.config.ts`). С API пока не связан.
+- `frontend/`: React 18, Mantine 7, Vite 8, ESLint 10 (flat-конфиг `eslint.config.ts`). С API пока не связан.
 - `docker/`: nginx отдаёт `backend/public` и направляет `/api` в PHP-FPM. Все остальные пути идут на dev-сервер Vite. Приложение доступно на `http://localhost:8080`, Vite напрямую на `:5173`.
 - `.github/workflows/hexlet-check.yml` генерируется Хекслетом. Не редактировать и не удалять.
 
@@ -15,13 +15,12 @@
 
 - Запуск: `docker compose up -d`. В Dockerfile контейнера `frontend` команда `npm install` закомментирована, а `./frontend` примонтирован как том. Перед первым запуском выполните `npm install` в `frontend/` на хосте или в контейнере.
 - Команды бэкенда выполняются в контейнере: `docker compose exec backend php bin/console ...`. Контейнер работает под uid 1000.
-- Тесты бэкенда: `mise run phpunit`, то есть `docker compose exec backend php bin/phpunit`. Чтобы запустить один тест, добавьте путь или `--filter`. PHPUnit падает на deprecation, notice и warning (`phpunit.dist.xml`).
-- Статический анализ PHP, из `backend/`: `mago lint && mago analyze` (`mise run mago`). `mago` также есть на хосте в `/usr/bin/mago`. Mago проверяет только `src/`.
-- Rector: `mise run rector:dry`, `mise run rector:fix`. Запускается в контейнере и охватывает `config`, `public` и `src`. Каталог `tests` не охватывает.
-- Фронтенд: `npm run lint` и `npm run build` (`tsc && vite build`) в `frontend/`. Скрипта `npm test` нет.
-- `mise run analyze` запускает mago, rector в режиме dry-run, phpunit и `npm run lint`. Последняя команда выполняется из корня репозитория, где нет `package.json`, поэтому линтер фронтенда запускайте отдельно в `frontend/`.
-- Задачи `check-node` и `check-php` в `mise.toml` запускают `npm test`, `vendor/bin/phpunit` и `npm ci` из корня репозитория. Они не соответствуют структуре (подкаталоги `backend/` и `frontend/`, нет `npm test`). Не полагайтесь на них.
-- `backend/phpstan.dist.neon` существует, но phpstan нет в `composer.json`. Используйте mago.
+- Полная проверка кода бэкенда осуществляется командой `mise run check-php`, в неё входят как линтеры, так и юнит-тесты.
+- Полная проверка кода фронтенда осуществляется командой `mise run check-node`, в неё входят как линтеры, так и юнит-тесты. Контейнеры должны быть подняты.
+- Смоук-тесты проверяют уже запущенное приложение, поэтому контейнеры должны быть подняты (`docker compose up -d`):
+  - `mise run smoke:backend`: PHPUnit с `--group smoke` в контейнере `backend`, запросы по HTTP на `http://nginx` (`backend/tests/Smoke/`). Адрес задаётся `SMOKE_BASE_URL`.
+  - `mise run smoke:frontend`: Playwright в headless Chromium на хосте, адрес `http://localhost:8080` (`frontend/smoke/`, `npm run test:smoke`). Браузер ставится один раз: `npx playwright install chromium` в `frontend/`.
+- Команда `mise run check` зависит от `check-node` и `check-php` и запускает smoke-тесты и на бэке и на фронте.
 
 ## Соглашения
 
