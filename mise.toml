@@ -45,3 +45,8 @@ run = "docker compose exec backend php bin/phpunit"
 [tasks."smoke:backend"]
 description = "Смоук-тест запущенного приложения (контейнеры должны быть подняты)"
 run = "docker compose exec -e SMOKE_BASE_URL=http://nginx backend php bin/phpunit --group smoke"
+
+[tasks."smoke:frontend"]
+description = "Смоук-тест фронтенда в браузере (контейнеры должны быть подняты)"
+dir = "frontend"
+run = "npm run test:smoke"
