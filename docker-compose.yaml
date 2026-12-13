@@ -1,0 +1,57 @@
+services:
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "8080:80"
+    volumes:
+      - ./backend:/var/www/backend
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - backend
+      - frontend
+
+  backend:
+    build:
+      context: ./docker/php
+    volumes:
+      - ./backend:/var/www/backend
+      - ./docker/php/php.ini:/usr/local/etc/php/conf.d/custom.ini
+    environment:
+      APP_ENV: dev
+      DATABASE_URL: "mysql://app:secret@database:3306/app_db?serverVersion=11.4.0-MariaDB&charset=utf8mb4"
+    depends_on:
+      - database
+
+  frontend:
+    build:
+      # Контекст сборки — корень проекта, где лежит docker-compose.yml
+      context: .
+      # Путь к Dockerfile относительно корня проекта
+      dockerfile: ./docker/node/Dockerfile
+    volumes:
+      - ./frontend:/app
+      # Анонимный том, чтобы локальный node_modules не перезаписывал контейнерный
+      - /app/node_modules
+    ports:
+      - "5173:5173"
+    environment:
+      # Включаем polling для надежного отслеживания файлов в Docker
+      - CHOKIDAR_USEPOLLING=true
+      - WATCHPACK_POLLING=true
+    stdin_open: true
+    tty: true
+
+  database:
+    image: mariadb:11
+    environment:
+      MARIADB_DATABASE: app_db
+      MARIADB_USER: app
+      MARIADB_PASSWORD: secret
+      MARIADB_ROOT_PASSWORD: root_secret
+    ports:
+      - "3306:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+
+volumes:
+  db_data:
