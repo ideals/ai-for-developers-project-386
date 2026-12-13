@@ -23,6 +23,12 @@
         </testsuite>
     </testsuites>
 
+    <groups>
+        <exclude>
+            <group>smoke</group>
+        </exclude>
+    </groups>
+
     <source ignoreSuppressionOfDeprecations="true"
             ignoreIndirectDeprecations="true"
             restrictNotices="true"

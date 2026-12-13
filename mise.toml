@@ -1,11 +1,11 @@
 [tools]
 node = "22"
-php = "8.5"
+#php = "8.5"
 
 [tasks.check-node]
 description = "Проверка и тесты Node.js"
+dir = "frontend"
 run = [
-  "npm ci",
   "npm run lint",
   "npm test"
 ]
@@ -13,15 +13,14 @@ run = [
 [tasks.check-php]
 description = "Проверка и тесты PHP"
 run = [
-  "composer install --no-interaction --prefer-dist",
-  "vendor/bin/phpunit"
+    { task = "mago" },
+    { task = "rector:dry" },
+    { task = "phpunit" },
 ]
 
 [tasks.check]
 description = "Запуск всех проверок"
 depends = ["check-node", "check-php"]
-
-
 
 [tasks."rector:dry"]
 description = "Пробный запуск Rector в контейнере проекта"
@@ -43,11 +42,6 @@ run = [
 description = "Запуск тестов для бэкенда"
 run = "docker compose exec backend php bin/phpunit"
 
-[tasks.analyze]
-description = "Полный анализ кода и запуск тестов для всего пректа"
-run = [
-    { task = "mago" },
-    { task = "rector:dry" },
-    { task = "phpunit" },
-    "npm run lint"
-]
+[tasks."smoke:backend"]
+description = "Смоук-тест запущенного приложения (контейнеры должны быть подняты)"
+run = "docker compose exec -e SMOKE_BASE_URL=http://nginx backend php bin/phpunit --group smoke"
