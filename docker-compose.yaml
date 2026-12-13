@@ -13,6 +13,7 @@ services:
   backend:
     build:
       context: ./docker/php
+    user: "1000:1000"
     volumes:
       - ./backend:/var/www/backend
       - ./docker/php/php.ini:/usr/local/etc/php/conf.d/custom.ini
@@ -28,10 +29,11 @@ services:
       context: .
       # Путь к Dockerfile относительно корня проекта
       dockerfile: ./docker/node/Dockerfile
+    user: "1000:1000"
     volumes:
       - ./frontend:/app
       # Анонимный том, чтобы локальный node_modules не перезаписывал контейнерный
-      - /app/node_modules
+      #- /app/node_modules
     ports:
       - "5173:5173"
     environment:

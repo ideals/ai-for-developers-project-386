@@ -1,0 +1,53 @@
+[tools]
+node = "22"
+php = "8.5"
+
+[tasks.check-node]
+description = "Проверка и тесты Node.js"
+run = [
+  "npm ci",
+  "npm run lint",
+  "npm test"
+]
+
+[tasks.check-php]
+description = "Проверка и тесты PHP"
+run = [
+  "composer install --no-interaction --prefer-dist",
+  "vendor/bin/phpunit"
+]
+
+[tasks.check]
+description = "Запуск всех проверок"
+depends = ["check-node", "check-php"]
+
+
+
+[tasks."rector:dry"]
+description = "Пробный запуск Rector в контейнере проекта"
+run = "docker compose exec backend vendor/bin/rector process --dry-run"
+
+[tasks."rector:fix"]
+description = "Применение правил Rector в контейнере проекта"
+run = "docker compose exec backend vendor/bin/rector process"
+
+[tasks."mago"]
+description = "Полная проверка кода Mago"
+dir = "backend"
+run = [
+    "mago lint",
+    "mago analyze"
+]
+
+[tasks."phpunit"]
+description = "Запуск тестов для бэкенда"
+run = "docker compose exec backend php bin/phpunit"
+
+[tasks.analyze]
+description = "Полный анализ кода и запуск тестов для всего пректа"
+run = [
+    { task = "mago" },
+    { task = "rector:dry" },
+    { task = "phpunit" },
+    "npm run lint"
+]
