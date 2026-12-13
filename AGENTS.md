@@ -29,3 +29,17 @@
 - Исходные файлы начинаются с `declare(strict_types=1);`, классы объявлены как `final`. Контроллеры используют атрибуты `#[Route]` с префиксом `/api`.
 - Комментарии, README и сообщения коммитов в репозитории написаны по-русски. 
 - Коммиты оформляются в соответствии с правилами conventional commits.
+
+## Agent skills
+
+### Issue tracker
+
+Задачи живут в GitHub Issues репозитория (`gh`). См. `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Стандартные метки: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. См. `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` и `docs/adr/` в корне. См. `docs/agents/domain.md`.
