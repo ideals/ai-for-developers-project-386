@@ -11,5 +11,10 @@ export async function getMeetingTypes(signal?: AbortSignal): Promise<MeetingType
         throw new Error(`Не удалось загрузить типы встреч: HTTP ${response.status}`);
     }
 
-    return (await response.json()) as MeetingType[];
+    const meetingTypes: unknown = await response.json();
+    if (!Array.isArray(meetingTypes)) {
+        throw new Error('Ответ /api/meeting-types не является списком');
+    }
+
+    return meetingTypes as MeetingType[];
 }

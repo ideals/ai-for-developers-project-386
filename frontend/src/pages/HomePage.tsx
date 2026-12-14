@@ -65,33 +65,32 @@ export default function HomePage() {
                 </Alert>
             )}
 
-            {state.status === 'loaded' && state.meetingTypes.length === 0 && (
-                <Text>Владелец ещё не создал типы встреч</Text>
-            )}
-
-            {state.status === 'loaded' && state.meetingTypes.length > 0 && (
-                <SimpleGrid cols={{ base: 1, sm: 2 }}>
-                    {state.meetingTypes.map((meetingType) => (
-                        <Card
-                            key={meetingType.code}
-                            component={Link}
-                            to={`/book/${meetingType.code}`}
-                            shadow="sm"
-                            padding="lg"
-                            radius="md"
-                            withBorder
-                        >
-                            <Group justify="space-between" mb="xs" wrap="nowrap" align="flex-start">
-                                <Text fw={500}>{meetingType.title}</Text>
-                                <Badge>{meetingType.durationMinutes} мин</Badge>
-                            </Group>
-                            <Text size="sm" c="dimmed">
-                                {meetingType.description}
-                            </Text>
-                        </Card>
-                    ))}
-                </SimpleGrid>
-            )}
+            {state.status === 'loaded' &&
+                (state.meetingTypes.length === 0 ? (
+                    <Text>Владелец ещё не создал типы встреч</Text>
+                ) : (
+                    <SimpleGrid cols={{ base: 1, sm: 2 }}>
+                        {state.meetingTypes.map((meetingType) => (
+                            <Card
+                                key={meetingType.code}
+                                component={Link}
+                                to={`/book/${meetingType.code}`}
+                                shadow="sm"
+                                padding="lg"
+                                radius="md"
+                                withBorder
+                            >
+                                <Group justify="space-between" mb="xs" wrap="nowrap" align="flex-start">
+                                    <Text fw={500}>{meetingType.title}</Text>
+                                    <Badge>{meetingType.durationMinutes} мин</Badge>
+                                </Group>
+                                <Text size="sm" c="dimmed">
+                                    {meetingType.description}
+                                </Text>
+                            </Card>
+                        ))}
+                    </SimpleGrid>
+                ))}
         </Stack>
     );
 }
