@@ -24,6 +24,22 @@ final class DeploymentTest extends TestCase
         self::assertSame(['test' => 1], json_decode($body, true, flags: JSON_THROW_ON_ERROR));
     }
 
+    public function testMeetingTypesAreListed(): void
+    {
+        [$status, $headers, $body] = $this->get('/api/meeting-types');
+
+        self::assertSame(200, $status);
+        self::assertStringContainsString('application/json', $headers['content-type'] ?? '');
+
+        $meetingTypes = json_decode($body, true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($meetingTypes);
+        self::assertNotEmpty($meetingTypes);
+        foreach ($meetingTypes as $meetingType) {
+            self::assertSame(['code', 'title', 'description', 'durationMinutes'], array_keys($meetingType));
+            self::assertIsInt($meetingType['durationMinutes']);
+        }
+    }
+
     public function testFrontendServesApplicationShell(): void
     {
         [$status, , $body] = $this->get('/');
