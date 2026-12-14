@@ -1,45 +1,34 @@
-import { useState } from 'react';
-import {
-    Container,
-    Title,
-    Text,
-    Button,
-    Card,
-    Group,
-    Badge,
-    Stack,
-    useMantineColorScheme,
-} from '@mantine/core';
+import { Link, Route, Routes } from 'react-router-dom';
+import { Anchor, Button, Container, Group, Stack, useMantineColorScheme } from '@mantine/core';
+import HomePage from './pages/HomePage';
+import BookingPage from './pages/BookingPage';
+import OwnerPage from './pages/OwnerPage';
 
 export default function App() {
-    const [count, setCount] = useState(0);
     const { toggleColorScheme, colorScheme } = useMantineColorScheme();
 
     return (
         <Container size="sm" py="xl">
-            <Stack gap="lg">
+            <Stack gap="xl">
                 <Group justify="space-between">
-                    <Title order={2}>Vite + Mantine + Docker</Title>
-                    <Button variant="default" onClick={() => toggleColorScheme()}>
-                        Тема: {colorScheme}
-                    </Button>
+                    <Anchor component={Link} to="/" fw={700} c="inherit" underline="never">
+                        Календарь звонков
+                    </Anchor>
+                    <Group gap="xs">
+                        <Button component={Link} to="/owner" variant="subtle">
+                            Владелец
+                        </Button>
+                        <Button variant="default" onClick={() => toggleColorScheme()}>
+                            Тема: {colorScheme}
+                        </Button>
+                    </Group>
                 </Group>
 
-                <Card shadow="sm" padding="lg" radius="md" withBorder>
-                    <Group justify="space-between" mb="xs">
-                        <Text fw={500}>Проверка Hot Reload II</Text>
-                        <Badge color="teal">HMR Активен</Badge>
-                    </Group>
-
-                    <Text size="sm" c="dimmed" mb="md">
-                        Измените этот текст в файле src/App.tsx на вашей машине. Браузер
-                        обновится автоматически без перезагрузки контейнера.
-                    </Text>
-
-                    <Button fullWidth onClick={() => setCount((c) => c + 1)}>
-                        Счетчик кликов: {count}
-                    </Button>
-                </Card>
+                <Routes>
+                    <Route path="/" element={<HomePage />} />
+                    <Route path="/book/:code" element={<BookingPage />} />
+                    <Route path="/owner" element={<OwnerPage />} />
+                </Routes>
             </Stack>
         </Container>
     );
