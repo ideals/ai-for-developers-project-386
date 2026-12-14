@@ -15,6 +15,8 @@ description = "Проверка и тесты PHP"
 run = [
     { task = "mago" },
     "docker compose exec backend vendor/bin/rector process --dry-run",
+    "docker compose exec backend php bin/console doctrine:database:create --if-not-exists --env=test",
+    "docker compose exec backend php bin/console doctrine:migrations:migrate --no-interaction --env=test",
     "docker compose exec backend php bin/phpunit",
 ]
 
