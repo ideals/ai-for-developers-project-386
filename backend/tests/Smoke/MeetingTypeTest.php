@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Smoke;
 
+use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
@@ -14,6 +15,9 @@ use PHPUnit\Framework\TestCase;
 #[Group('smoke')]
 final class MeetingTypeTest extends TestCase
 {
+    /**
+     * Созданный тип встречи сразу доступен гостю по коду.
+     */
     public function testCreatedMeetingTypeIsAvailableByCode(): void
     {
         $meetingType = [
@@ -32,6 +36,32 @@ final class MeetingTypeTest extends TestCase
     }
 
     /**
+     * Слоты созданного типа отдаются списком {start, end}, и все они начинаются в будущем.
+     */
+    public function testMeetingTypeSlotsAreInTheFuture(): void
+    {
+        $code = 'smoke-'.bin2hex(random_bytes(4));
+        $this->request('POST', '/api/owner/meeting-types', [
+            'code' => $code,
+            'name' => 'Смоук-тест',
+            'description' => null,
+            'durationMinutes' => 30,
+        ]);
+
+        [$status, $slots] = $this->request('GET', '/api/meeting-types/'.$code.'/slots');
+
+        self::assertSame(200, $status);
+        self::assertNotEmpty($slots);
+        foreach ($slots as $slot) {
+            self::assertSame(['start', 'end'], array_keys($slot));
+            self::assertGreaterThan(new DateTimeImmutable('now'), new DateTimeImmutable($slot['start']));
+            self::assertGreaterThan(new DateTimeImmutable($slot['start']), new DateTimeImmutable($slot['end']));
+        }
+    }
+
+    /**
+     * Отправляет HTTP-запрос к запущенному приложению и возвращает код ответа с разобранным JSON.
+     *
      * @param array<string, mixed>|null $payload
      *
      * @return array{int, mixed}
