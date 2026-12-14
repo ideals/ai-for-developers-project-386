@@ -115,6 +115,31 @@ final class MeetingTypeSlotsTest extends WebTestCase
     }
 
     /**
+     * Занятое время исчезает из слотов всех типов, если оно пересекается со встречей, а соседние слоты остаются.
+     */
+    public function testExcludesSlotsOverlappingBookedMeetings(): void
+    {
+        self::mockTime('2026-12-14 05:00:00 UTC');
+        $client = self::createClient();
+        $this->createMeetingType($client, 'half-hour', 30);
+        $this->createMeetingType($client, 'quarter-hour', 15);
+        $client->jsonRequest('POST', '/api/meeting-types/half-hour/meetings', [
+            'start' => '2026-12-14T09:00:00+03:00',
+            'name' => 'Анна Иванова',
+            'email' => 'anna@example.com',
+        ]);
+        self::assertResponseStatusCodeSame(201);
+
+        $halfHourSlots = $this->fetchSlots($client, 'half-hour');
+        $quarterHourSlots = $this->fetchSlots($client, 'quarter-hour');
+
+        self::assertCount(251, $halfHourSlots);
+        self::assertSame('2026-12-14T09:30:00+03:00', $halfHourSlots[0]['start']);
+        self::assertCount(502, $quarterHourSlots);
+        self::assertSame('2026-12-14T09:30:00+03:00', $quarterHourSlots[0]['start']);
+    }
+
+    /**
      * Создаёт тип встречи через API владельца.
      */
     private function createMeetingType(KernelBrowser $client, string $code, int $durationMinutes): void

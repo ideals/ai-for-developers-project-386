@@ -3,6 +3,9 @@ doctrine:
     dbal:
         url: '%env(resolve:DATABASE_URL)%'
 
+        types:
+            utc_datetime_immutable: App\Doctrine\UtcDateTimeImmutableType
+
         profiling_collect_backtrace: '%kernel.debug%'
     orm:
         validate_xml_mapping: true

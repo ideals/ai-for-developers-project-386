@@ -60,6 +60,34 @@ final class MeetingTypeTest extends TestCase
     }
 
     /**
+     * Запись на слот занимает его: слот пропадает из списка, а повторная запись отвечает 409.
+     * Берём последний слот окна записи, чтобы смоук-встречи не занимали ближайшее время владельца.
+     */
+    public function testBookedSlotIsNoLongerAvailable(): void
+    {
+        $code = 'smoke-'.bin2hex(random_bytes(4));
+        $this->request('POST', '/api/owner/meeting-types', [
+            'code' => $code,
+            'name' => 'Смоук-тест',
+            'description' => null,
+            'durationMinutes' => 30,
+        ]);
+        [, $slots] = $this->request('GET', '/api/meeting-types/'.$code.'/slots');
+        $slot = $slots[array_key_last($slots)];
+        $guest = ['start' => $slot['start'], 'name' => 'Смоук Гость', 'email' => 'smoke@example.com'];
+
+        [$firstStatus, $meeting] = $this->request('POST', '/api/meeting-types/'.$code.'/meetings', $guest);
+        [, $slotsAfter] = $this->request('GET', '/api/meeting-types/'.$code.'/slots');
+        [$secondStatus, $error] = $this->request('POST', '/api/meeting-types/'.$code.'/meetings', $guest);
+
+        self::assertSame(201, $firstStatus);
+        self::assertSame($slot['start'], $meeting['start']);
+        self::assertNotContains($slot, $slotsAfter);
+        self::assertSame(409, $secondStatus);
+        self::assertSame(['error' => 'slot_taken'], $error);
+    }
+
+    /**
      * Отправляет HTTP-запрос к запущенному приложению и возвращает код ответа с разобранным JSON.
      *
      * @param array<string, mixed>|null $payload

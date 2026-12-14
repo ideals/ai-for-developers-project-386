@@ -5,59 +5,92 @@ declare(strict_types=1);
 namespace App\Service;
 
 use App\Dto\Slot;
+use App\Entity\Meeting;
 use App\Entity\MeetingType;
+use App\Repository\MeetingRepository;
 use DateInterval;
-use DateTimeZone;
+use DateTimeImmutable;
 use Symfony\Component\Clock\ClockInterface;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 final readonly class SlotCalculator
 {
-    private DateTimeZone $timezone;
-
     /**
-     * Принимает окно доступности владельца и длину окна записи из параметров приложения.
+     * Принимает расписание владельца: окно доступности и окно записи.
      */
     public function __construct(
         private ClockInterface $clock,
-        #[Autowire(param: 'app.owner_timezone')]
-        string $ownerTimezone,
-        #[Autowire(param: 'app.availability_start')]
-        private string $availabilityStart,
-        #[Autowire(param: 'app.availability_end')]
-        private string $availabilityEnd,
-        #[Autowire(param: 'app.booking_window_days')]
-        private int $bookingWindowDays,
-    ) {
-        $this->timezone = new DateTimeZone($ownerTimezone);
-    }
+        private MeetingRepository $meetings,
+        private OwnerSchedule $schedule,
+    ) {}
 
     /**
-     * Возвращает слоты типа встречи на всё окно записи: слоты идут подряд от начала окна доступности
-     * с шагом, равным длительности типа, и целиком помещаются в окно.
+     * Возвращает свободные слоты типа встречи на всё окно записи: слоты идут подряд от начала окна доступности
+     * с шагом, равным длительности типа, целиком помещаются в окно и не пересекаются со встречами любых типов.
      *
      * @return list<Slot>
      */
     public function slotsFor(MeetingType $meetingType): array
     {
+        return array_map(
+            static fn(array $interval): Slot => new Slot($interval[0], $interval[1]),
+            $this->freeIntervals($meetingType),
+        );
+    }
+
+    /**
+     * Проверяет, что в это время у типа встречи есть свободный слот.
+     */
+    public function isFree(MeetingType $meetingType, DateTimeImmutable $start): bool
+    {
+        return array_any(
+            $this->freeIntervals($meetingType),
+            static fn(array $interval): bool => $interval[0]->getTimestamp() === $start->getTimestamp(),
+        );
+    }
+
+    /**
+     * Строит границы свободных слотов в часовом поясе владельца.
+     *
+     * @return list<array{DateTimeImmutable, DateTimeImmutable}>
+     */
+    private function freeIntervals(MeetingType $meetingType): array
+    {
         $step = new DateInterval('PT' . $meetingType->getDurationMinutes() . 'M');
         $now = $this->clock->now();
-        $today = $now->setTimezone($this->timezone)->setTime(0, 0);
+        $today = $now->setTimezone($this->schedule->timezone)->setTime(0, 0);
 
-        $slots = [];
-        for ($day = 0; $day < $this->bookingWindowDays; ++$day) {
+        $busy = $this->meetings->findOverlapping(
+            $today,
+            $today->modify('+' . $this->schedule->bookingWindowDays . ' days'),
+        );
+
+        $intervals = [];
+        for ($day = 0; $day < $this->schedule->bookingWindowDays; ++$day) {
             $date = $today->modify('+' . $day . ' days');
-            $windowEnd = $date->modify($this->availabilityEnd);
+            $windowEnd = $date->modify($this->schedule->availabilityEnd);
 
-            $start = $date->modify($this->availabilityStart);
+            $start = $date->modify($this->schedule->availabilityStart);
             while (($end = $start->add($step)) <= $windowEnd) {
-                if ($start > $now) {
-                    $slots[] = new Slot($start, $end);
+                if ($start > $now && !$this->overlapsAny($start, $end, $busy)) {
+                    $intervals[] = [$start, $end];
                 }
                 $start = $end;
             }
         }
 
-        return $slots;
+        return $intervals;
+    }
+
+    /**
+     * Проверяет, пересекается ли интервал с одной из занятых встреч.
+     *
+     * @param list<Meeting> $busy
+     */
+    private function overlapsAny(DateTimeImmutable $start, DateTimeImmutable $end, array $busy): bool
+    {
+        return array_any(
+            $busy,
+            static fn(Meeting $meeting): bool => $start < $meeting->getEnd() && $end > $meeting->getStart(),
+        );
     }
 }
